@@ -42,6 +42,11 @@ upload: UPLOAD_DIST ?= $(DEB_DISTRIBUTION)
 upload: $(DEB)
 	tar cf - $(DEB) | ssh repoman@repo.proxmox.com -- upload --product pve --dist $(UPLOAD_DIST)
 
+.PHONY: upload-dsc
+upload-dsc: UPLOAD_DIST ?= $(DEB_DISTRIBUTION)
+upload-dsc: $(DSC)
+	dcmd tar cf - $(DSC) | ssh repoman@repo.proxmox.com -- upload --type dsc --product pve --dist $(UPLOAD_DIST)
+
 distclean: clean
 clean:
 	rm -rf $(PACKAGE)-[0-9]*/ *.deb *.dsc *.changes *.buildinfo *.build $(PACKAGE)*.tar*
