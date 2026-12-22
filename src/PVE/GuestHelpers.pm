@@ -433,15 +433,18 @@ sub check_vnet_access {
         }
     }
 
-    # if a tag is defined, test if user have a specific access to the vlan (or propagated from full bridge acl)
-    $rpcenv->check($authuser, "/sdn/zones/$zone/$vnet/$tag", ['SDN.Use']) if $tag;
     # check each vlan access from trunk
     if ($trunks) {
         my $tags = get_tags_from_trunk($trunks);
         for my $tag (sort keys %$tags) {
             $rpcenv->check($authuser, "/sdn/zones/$zone/$vnet/$tag", ['SDN.Use']);
         }
+        # trunks but no tag means tag 1 is used as PVID
+        $tag = 1 if !defined($tag);
     }
+    # if a tag is defined, test if user have a specific access to the vlan (or propagated from full bridge acl)
+    $rpcenv->check($authuser, "/sdn/zones/$zone/$vnet/$tag", ['SDN.Use']) if $tag;
+
     # if no tag, test if user have access to full bridge.
     $rpcenv->check($authuser, "/sdn/zones/$zone/$vnet", ['SDN.Use'])
         if !($tag || $trunks);
