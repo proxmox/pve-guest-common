@@ -421,17 +421,8 @@ my sub get_tags_from_trunk {
     return $res;
 }
 
-sub check_vnet_access {
-    my ($rpcenv, $authuser, $vnet, $tag, $trunks) = @_;
-
-    my $zone = 'localnetwork';
-
-    if ($have_sdn) {
-        my $vnet_cfg = PVE::Network::SDN::Vnets::config();
-        if (defined(my $vnet = PVE::Network::SDN::Vnets::sdn_vnets_config($vnet_cfg, $vnet, 1))) {
-            $zone = $vnet->{zone};
-        }
-    }
+my sub check_vnet_access_in_zone {
+    my ($rpcenv, $authuser, $zone, $vnet, $tag, $trunks) = @_;
 
     # check each vlan access from trunk
     if ($trunks) {
@@ -448,6 +439,31 @@ sub check_vnet_access {
     # if no tag, test if user have access to full bridge.
     $rpcenv->check($authuser, "/sdn/zones/$zone/$vnet", ['SDN.Use'])
         if !($tag || $trunks);
+}
+
+sub check_vnet_access {
+    my ($rpcenv, $authuser, $vnet, $tag, $trunks) = @_;
+
+    my $zones = {};
+
+    if ($have_sdn) {
+        # NICs get plugged according to the applied config, where any name that is not a VNet refers
+        # to a host bridge, so checking only the pending one is not enough. Check that one too, as
+        # permissions are not checked again when it gets applied.
+        for my $running (1, 0) {
+            my $cfg = PVE::Network::SDN::Vnets::config($running);
+            my $vnet_cfg = PVE::Network::SDN::Vnets::sdn_vnets_config($cfg, $vnet, 1);
+            $zones->{ $vnet_cfg ? $vnet_cfg->{zone} : 'localnetwork' } = 1;
+        }
+    } else {
+        $zones->{localnetwork} = 1;
+    }
+
+    for my $zone (sort keys $zones->%*) {
+        check_vnet_access_in_zone($rpcenv, $authuser, $zone, $vnet, $tag, $trunks);
+    }
+
+    return;
 }
 
 sub abort_guest_tasks {
