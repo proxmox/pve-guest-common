@@ -1,3 +1,22 @@
+libpve-guest-common-perl (6.0.16) trixie; urgency=medium
+
+  * guest network: do not let a VNet that was not applied yet bypass the
+    permission check for a host bridge with the same name. A user allowed to
+    manage a single SDN zone could create such a VNet to attach guests they can
+    configure to that bridge. Using a VNet before the SDN configuration is
+    applied now also requires the 'SDN.Use' privilege for its name in the
+    'localnetwork' zone. If a zone change of a VNet is pending, access is
+    required in both zones.
+
+  * guest network: also require access to VLAN tag 1 for a network device with
+    VLAN trunks but no explicit tag. VLAN-aware Linux bridges use VLAN 1 for
+    untagged guest traffic in this case, but the check also applies to Open
+    vSwitch bridges. Users without access to tag 1 can no longer add, change or
+    remove such a network device. An administrator can grant them access or set
+    an explicit tag they may use.
+
+ -- Proxmox Support Team <support@proxmox.com>  Wed, 23 Dec 2026 22:58:52 +0100
+
 libpve-guest-common-perl (6.0.15) trixie; urgency=medium
 
   * config: add a check whether the config file of a guest stores a guest
